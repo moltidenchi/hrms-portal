@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Leave approvals{% endblock %}{% block heading %}Leave approvals{% endblock %}
+{% block content %}
+<ul class="nav nav-pills mb-3">
+  {% for value, label in statuses %}<li class="nav-item"><a class="nav-link {% if status == value %}active{% endif %}" href="?status={{ value }}">{{ label }}</a></li>{% endfor %}
+</ul>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th style="width: 330px;">Action</th></tr></thead><tbody>
+  {% for r in requests %}<tr>
+    <td><span class="avatar me-2">{{ r.employee.user.first_name|first }}{{ r.employee.user.last_name|first }}</span>{{ r.employee.full_name }}</td>
+    <td>{{ r.leave_type.name }}</td><td class="small">{{ r.start_date|date:"j M" }} - {{ r.end_date|date:"j M Y" }}</td><td>{{ r.days }}</td>
+    <td class="small">{{ r.reason|truncatechars:60 }}</td>
+    <td>{% include "partials/status_badge.html" with s=r.status label=r.get_status_display %}</td>
+    <td>{% if r.status == "PENDING" %}
+      <form method="post" action="{% url 'leave:decide' r.pk %}" class="d-flex gap-1">{% csrf_token %}
+        <input class="form-control form-control-sm" name="note" placeholder="Note (optional)" aria-label="Decision note">
+        <button class="btn btn-sm btn-success" name="decision" value="approve"><i class="bi bi-check-lg"></i> Approve</button>
+        <button class="btn btn-sm btn-outline-danger" name="decision" value="reject"><i class="bi bi-x-lg"></i></button>
+      </form>{% else %}<span class="small text-muted">{{ r.decided_by.full_name }} {{ r.decided_at|date:"j M" }}</span>{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="7" class="text-muted">Nothing here.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

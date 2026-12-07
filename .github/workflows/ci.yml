@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --locked --python 3.12
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Django checks
+        env:
+          DJANGO_SECRET_KEY: ci-only-secret-key-for-checks-0123456789abcdef
+        run: |
+          uv run python manage.py check --deploy --fail-level ERROR
+          uv run python manage.py makemigrations --check --dry-run
+          uv run python manage.py collectstatic --noinput -v0
+      - name: Unit and integration tests
+        run: uv run pytest -m "not e2e" --cov --cov-report=term-missing:skip-covered
+      - name: Install Playwright Chromium
+        run: uv run playwright install --with-deps chromium
+      - name: Browser end-to-end smoke tests
+        run: uv run pytest -m e2e

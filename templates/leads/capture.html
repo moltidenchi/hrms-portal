@@ -1,0 +1,9 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact us · {{ company_name }}</title>
+<link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}"><link rel="stylesheet" href="{% static 'css/app.css' %}"></head>
+<body><div class="auth-wrap py-5"><div class="card p-4" style="width: 560px;">
+  <h1 class="h4">Talk to us</h1><p class="text-muted small">Interested in {{ company_name }}? Leave your details and our team will get back to you.</p>
+  <form method="post" novalidate>{% csrf_token %}{% include "partials/form_fields.html" %}<button class="btn btn-primary w-100">Send enquiry</button></form>
+  <p class="small text-muted mt-3 mb-0">Employees: <a href="{% url 'login' %}">sign in</a></p>
+</div></div></body></html>

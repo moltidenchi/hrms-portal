@@ -1,0 +1,67 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}HRMS{% endblock %} · {{ company_name }}</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+{% with url=request.resolver_match.view_name %}
+<nav class="sidebar" aria-label="Main navigation">
+  <a class="brand" href="{% url 'dashboard' %}"><i class="bi bi-people-fill"></i> HRMS Portal</a>
+  <div class="nav-section">Workspace</div>
+  <a class="nav-link {% if url == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-speedometer2"></i> Dashboard</a>
+  <a class="nav-link {% if url == 'people:directory' %}active{% endif %}" href="{% url 'people:directory' %}"><i class="bi bi-person-lines-fill"></i> Directory</a>
+  <a class="nav-link {% if url == 'people:detail' and request.resolver_match.kwargs.pk == me.pk %}active{% endif %}" href="{% url 'people:me' %}"><i class="bi bi-person-badge"></i> My profile</a>
+  <a class="nav-link {% if url == 'attendance:mine' %}active{% endif %}" href="{% url 'attendance:mine' %}"><i class="bi bi-clock-history"></i> My attendance</a>
+  <a class="nav-link {% if url == 'leave:mine' %}active{% endif %}" href="{% url 'leave:mine' %}"><i class="bi bi-calendar2-week"></i> My leave</a>
+  <a class="nav-link {% if url == 'payroll:mine' or url == 'payroll:detail' %}active{% endif %}" href="{% url 'payroll:mine' %}"><i class="bi bi-receipt"></i> My payslips</a>
+  <a class="nav-link {% if 'performance' in url %}active{% endif %}" href="{% url 'performance:overview' %}"><i class="bi bi-graph-up-arrow"></i> Performance</a>
+  <a class="nav-link {% if 'comms' in url %}active{% endif %}" href="{% url 'comms:board' %}"><i class="bi bi-megaphone"></i> Announcements &amp; policies</a>
+  {% if is_manager or is_hr %}
+  <div class="nav-section">Team</div>
+  <a class="nav-link {% if url == 'leave:approvals' %}active{% endif %}" href="{% url 'leave:approvals' %}"><i class="bi bi-check2-square"></i> Leave approvals</a>
+  <a class="nav-link {% if url == 'leave:calendar' %}active{% endif %}" href="{% url 'leave:calendar' %}"><i class="bi bi-calendar-event"></i> Leave calendar</a>
+  <a class="nav-link {% if url == 'attendance:team' %}active{% endif %}" href="{% url 'attendance:team' %}"><i class="bi bi-person-check"></i> Team attendance</a>
+  {% endif %}
+  {% if is_hr %}
+  <div class="nav-section">HR</div>
+  <a class="nav-link {% if url == 'payroll:run' %}active{% endif %}" href="{% url 'payroll:run' %}"><i class="bi bi-cash-stack"></i> Payroll</a>
+  <a class="nav-link {% if url == 'reports:mis' %}active{% endif %}" href="{% url 'reports:mis' %}"><i class="bi bi-bar-chart-line"></i> MIS reports</a>
+  <a class="nav-link {% if 'leads' in url %}active{% endif %}" href="{% url 'leads:list' %}"><i class="bi bi-inbox"></i> Leads</a>
+  {% endif %}
+  {% if is_admin_role %}
+  <div class="nav-section">Admin</div>
+  <a class="nav-link" href="{% url 'admin:index' %}"><i class="bi bi-gear"></i> Django admin</a>
+  {% endif %}
+</nav>
+{% endwith %}
+<div class="main">
+  <header class="topbar d-flex align-items-center justify-content-between">
+    <div class="fw-semibold">{% block heading %}{% endblock %}</div>
+    <div class="d-flex align-items-center gap-3">
+      <span class="badge badge-soft-primary">{{ me.get_role_display }}</span>
+      <span class="avatar">{{ me.user.first_name|first }}{{ me.user.last_name|first }}</span>
+      <span class="small d-none d-md-inline">{{ me.full_name }}</span>
+      <a class="small text-muted" href="{% url 'password_change' %}">Password</a>
+      <form method="post" action="{% url 'logout' %}" class="m-0">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Log out</button></form>
+    </div>
+  </header>
+  <main class="content">
+    {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
+        {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Dashboard{% endblock %}{% block heading %}{% if is_hr %}HR dashboard{% elif is_manager %}Manager dashboard{% else %}My dashboard{% endif %} <span class="text-muted fw-normal small ms-2">{{ today|date:"l, j F Y" }}</span>{% endblock %}
+{% block content %}
+{% if is_hr %}
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex justify-content-between">
+    <div><div class="stat-label">Active headcount</div><div class="stat-value">{{ headcount }}</div><div class="small text-muted">{{ new_joiners }} joined in last 90 days</div></div>
+    <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-people"></i></div></div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex justify-content-between">
+    <div><div class="stat-label">Present today</div><div class="stat-value">{{ team_present }}<span class="fs-6 text-muted"> / {{ team_size }}</span></div><div class="small text-muted">self + supervisor check-ins</div></div>
+    <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-person-check"></i></div></div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex justify-content-between">
+    <div><div class="stat-label">Pending leave</div><div class="stat-value">{{ pending_approvals }}</div><a class="small" href="{% url 'leave:approvals' %}">Review requests &rarr;</a></div>
+    <div class="stat-icon bg-warning-subtle text-warning"><i class="bi bi-hourglass-split"></i></div></div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="card-body d-flex justify-content-between">
+    <div><div class="stat-label">Last payroll (net)</div><div class="stat-value">{% if last_payroll %}₹{{ last_payroll.net|floatformat:0|intcomma }}{% else %}-{% endif %}</div><div class="small text-muted">{{ new_leads }} new lead(s)</div></div>
+    <div class="stat-icon bg-info-subtle text-info"><i class="bi bi-cash-coin"></i></div></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card h-100"><div class="card-header">Attendance - last 30 days (present per working day)</div>
+    <div class="card-body"><div class="chart-box"><canvas data-chart="line" data-source="att-data" aria-label="Attendance trend chart"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Headcount by department</div>
+    <div class="card-body"><div class="chart-box"><canvas data-chart="doughnut" data-source="dept-data" aria-label="Headcount chart"></canvas></div></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Leave days by type ({{ today.year }})</div>
+    <div class="card-body"><div class="chart-box"><canvas data-chart="leave" data-source="leave-data" aria-label="Leave chart"></canvas></div></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Payroll cost - last 6 runs</div>
+    <div class="card-body"><div class="chart-box"><canvas data-chart="payroll" data-source="pay-data" aria-label="Payroll chart"></canvas></div></div></div></div>
+</div>
+{{ dept_chart|json_script:"dept-data" }}{{ leave_chart|json_script:"leave-data" }}{{ payroll_chart|json_script:"pay-data" }}{{ attendance_chart|json_script:"att-data" }}
+{% elif is_manager %}
+<div class="row g-3 mb-3">
+  <div class="col-md-3"><div class="card stat-card"><div class="card-body"><div class="stat-label">Team size</div><div class="stat-value">{{ team_size }}</div></div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="card-body"><div class="stat-label">Present today</div><div class="stat-value">{{ team_present }}</div><a class="small" href="{% url 'attendance:team' %}">Mark attendance &rarr;</a></div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="card-body"><div class="stat-label">Pending leave</div><div class="stat-value">{{ pending_approvals }}</div><a class="small" href="{% url 'leave:approvals' %}">Approve &rarr;</a></div></div></div>
+  <div class="col-md-3"><div class="card stat-card"><div class="card-body"><div class="stat-label">Reviews to complete</div><div class="stat-value">{{ reviews_to_give }}</div><a class="small" href="{% url 'performance:overview' %}">Open &rarr;</a></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header">Team attendance - last 30 days</div><div class="card-body"><div class="chart-box"><canvas data-chart="line" data-source="att-data"></canvas></div></div></div>
+{{ attendance_chart|json_script:"att-data" }}
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Today</div><div class="card-body">
+    {% if today_record and today_record.check_out %}<p class="mb-1"><i class="bi bi-check-circle text-success"></i> Checked in {{ today_record.check_in|time:"H:i" }}, out {{ today_record.check_out|time:"H:i" }}</p>
+    {% elif today_record and today_record.check_in %}<p>Checked in at <strong>{{ today_record.check_in|time:"H:i" }}</strong></p>
+      <form method="post" action="{% url 'attendance:check' %}">{% csrf_token %}<button class="btn btn-outline-primary" name="action" value="check_out"><i class="bi bi-box-arrow-right"></i> Check out</button></form>
+    {% else %}<p class="text-muted">You have not checked in yet.</p>
+      <form method="post" action="{% url 'attendance:check' %}">{% csrf_token %}<button class="btn btn-primary" name="action" value="check_in"><i class="bi bi-box-arrow-in-right"></i> Check in</button></form>
+    {% endif %}
+    {% if my_open_reviews %}<hr><p class="small mb-1">Self review due:</p>{% for r in my_open_reviews %}<a href="{% url 'performance:detail' r.pk %}">{{ r.cycle.name }}</a>{% endfor %}{% endif %}
+    {% if latest_payslip %}<hr><p class="small mb-0">Latest payslip: <a href="{% url 'payroll:detail' latest_payslip.pk %}">{{ latest_payslip.period_label }}</a> - net ₹{{ latest_payslip.net_pay|floatformat:2|intcomma }}</p>{% endif %}
+  </div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">My leave balance ({{ today.year }})</div><div class="card-body p-0">
+    <table class="table mb-0"><thead><tr><th>Type</th><th>Used</th><th>Available</th></tr></thead><tbody>
+    {% for b in balances %}<tr><td>{{ b.type.name }}</td><td>{{ b.used }}</td><td>{% if b.available is None %}<span class="text-muted">unpaid</span>{% else %}<strong>{{ b.available }}</strong> / {{ b.allocated }}{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header d-flex justify-content-between">Announcements <a class="small fw-normal" href="{% url 'comms:board' %}">All</a></div><div class="list-group list-group-flush">
+    {% for a in announcements %}<div class="list-group-item">{% if a.pinned %}<i class="bi bi-pin-angle-fill text-danger"></i> {% endif %}<strong>{{ a.title }}</strong><div class="small text-muted">{{ a.created_at|date:"j M" }}{% if a.department %} · {{ a.department }}{% endif %}</div></div>
+    {% empty %}<div class="list-group-item text-muted">No announcements.</div>{% endfor %}</div></div></div>
+</div>
+{% if on_leave_today %}<div class="card mt-3"><div class="card-header">On leave today</div><div class="card-body">{% for r in on_leave_today %}<span class="badge badge-soft-warning me-1">{{ r.employee.full_name }} · {{ r.leave_type.code }}</span>{% endfor %}</div></div>{% endif %}
+{% endblock %}

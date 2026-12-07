@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}MIS reports{% endblock %}{% block heading %}MIS reports{% endblock %}
+{% block content %}
+<form class="card card-body mb-3 d-flex flex-row flex-wrap gap-2 align-items-end" method="get">
+  <div><label class="form-label small mb-0" for="f-year">Year</label><input id="f-year" class="form-control form-control-sm" type="number" name="year" value="{{ year }}" style="width: 100px;"></div>
+  <div><label class="form-label small mb-0" for="f-month">Month</label><select id="f-month" class="form-select form-select-sm" name="month">{% for m in months %}<option value="{{ m }}" {% if m == month %}selected{% endif %}>{{ m }}</option>{% endfor %}</select></div>
+  <div><label class="form-label small mb-0" for="f-cycle">Review cycle</label><select id="f-cycle" class="form-select form-select-sm" name="cycle">{% for c in cycles %}<option value="{{ c.pk }}" {% if c == cycle %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+  <button class="btn btn-sm btn-primary">Apply</button>
+  <div class="ms-auto d-flex flex-wrap gap-1">
+    <span class="small text-muted me-1 align-self-center">CSV:</span>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:export' 'headcount' %}">Headcount</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:export' 'leave' %}?year={{ year }}">Leave</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:export' 'attendance' %}?year={{ year }}&month={{ month }}">Attendance</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:export' 'payroll' %}?year={{ year }}&month={{ month }}">Payroll</a>
+    {% if cycle %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'reports:export' 'performance' %}?cycle={{ cycle.pk }}">Performance</a>{% endif %}
+  </div>
+</form>
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Headcount by department</div><div class="card-body"><div class="chart-box"><canvas data-chart="bar" data-label="Employees" data-source="hc-dept"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Headcount by employment type</div><div class="card-body"><div class="chart-box"><canvas data-chart="doughnut" data-source="hc-type"></canvas></div></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Leave days by type ({{ year }})</div><div class="card-body"><div class="chart-box"><canvas data-chart="leave" data-source="leave-data"></canvas></div></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header">Attendance by department ({{ month }}/{{ year }})</div><div class="table-responsive"><table class="table mb-0">
+    <thead><tr><th>Department</th><th>Headcount</th><th>Present days</th><th>Late</th><th>Attendance rate</th></tr></thead><tbody>
+    {% for r in attendance_rows %}<tr><td>{{ r.department }}</td><td>{{ r.headcount }}</td><td>{{ r.present_days }}</td><td>{{ r.late_days }}</td>
+      <td style="min-width: 160px;"><div class="progress" role="progressbar" aria-label="Attendance rate" aria-valuenow="{{ r.rate }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar bg-success" style="width: {{ r.rate }}%"></div></div><span class="small">{{ r.rate }}%</span></td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header">Company attendance - last 30 days</div><div class="card-body"><div class="chart-box"><canvas data-chart="line" data-source="att-data"></canvas></div></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header">Payroll summary by department ({{ month }}/{{ year }})</div><div class="table-responsive"><table class="table mb-0">
+    <thead><tr><th>Department</th><th>Payslips</th><th class="text-end">Gross</th><th class="text-end">Deductions</th><th class="text-end">Net</th></tr></thead><tbody>
+    {% for r in pay_rows %}<tr><td>{{ r.employee__department__name }}</td><td>{{ r.n }}</td><td class="text-end">₹{{ r.gross|floatformat:0|intcomma }}</td><td class="text-end">₹{{ r.deductions|floatformat:0|intcomma }}</td><td class="text-end">₹{{ r.net|floatformat:0|intcomma }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">No payroll run for this month.</td></tr>{% endfor %}
+    {% if pay_rows %}<tr class="fw-bold"><td>Total</td><td></td><td class="text-end">₹{{ pay_total.gross|floatformat:0|intcomma }}</td><td class="text-end">₹{{ pay_total.deductions|floatformat:0|intcomma }}</td><td class="text-end">₹{{ pay_total.net|floatformat:0|intcomma }}</td></tr>{% endif %}
+    </tbody></table></div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header">Payroll trend</div><div class="card-body"><div class="chart-box"><canvas data-chart="payroll" data-source="pay-data"></canvas></div></div></div></div>
+</div>
+{% if cycle %}<div class="row g-3">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-header">Manager rating distribution · {{ cycle.name }}</div><div class="card-body"><div class="chart-box"><canvas data-chart="bar" data-label="Employees" data-source="rating-data"></canvas></div></div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header">Review progress · {{ cycle.name }}</div><ul class="list-group list-group-flush">
+    <li class="list-group-item d-flex justify-content-between">Awaiting self review <strong>{{ review_progress.SELF|default:0 }}</strong></li>
+    <li class="list-group-item d-flex justify-content-between">Awaiting manager review <strong>{{ review_progress.MANAGER|default:0 }}</strong></li>
+    <li class="list-group-item d-flex justify-content-between">Completed <strong>{{ review_progress.DONE|default:0 }}</strong></li></ul></div></div>
+</div>{{ rating_chart|json_script:"rating-data" }}{% endif %}
+{{ headcount_dept|json_script:"hc-dept" }}{{ headcount_type|json_script:"hc-type" }}{{ leave_chart|json_script:"leave-data" }}{{ attendance_chart|json_script:"att-data" }}{{ payroll_chart|json_script:"pay-data" }}
+{% endblock %}

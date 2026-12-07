@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Team attendance{% endblock %}{% block heading %}Team attendance{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card"><div class="card-header"><i class="bi bi-person-check"></i> Supervisor manual check-in</div><div class="card-body">
+    <p class="small text-muted">Mark attendance for a team member who can't use the portal (field / shop-floor staff). Recorded as <em>manual</em> with your name.</p>
+    <form method="post" novalidate>{% csrf_token %}{% include "partials/form_fields.html" %}<button class="btn btn-primary w-100">Save attendance</button></form>
+  </div></div></div>
+  <div class="col-lg-8"><div class="card"><div class="card-header d-flex justify-content-between align-items-center">
+    <span>{{ day|date:"l j F Y" }} · <span class="text-success">{{ present }}</span> / {{ total }} present</span>
+    <form method="get" class="d-flex gap-2"><input type="date" class="form-control form-control-sm" name="date" value="{{ day|date:'Y-m-d' }}" aria-label="Date"><button class="btn btn-sm btn-outline-primary">Go</button></form></div>
+    <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Employee</th><th>In</th><th>Out</th><th>Source</th><th>Status</th></tr></thead><tbody>
+    {% for row in rows %}<tr><td>{{ row.emp.full_name }} <span class="text-muted small">{{ row.emp.employee_code }}</span></td>
+      <td>{{ row.rec.check_in|time:"H:i"|default:"-" }}</td><td>{{ row.rec.check_out|time:"H:i"|default:"-" }}</td>
+      <td>{% if row.rec %}{% if row.rec.source == "MANUAL" %}<span class="badge badge-soft-info">Manual · {{ row.rec.marked_by.full_name }}</span>{% else %}<span class="badge badge-soft-secondary">Self</span>{% endif %}{% endif %}</td>
+      <td>{% if row.rec.check_in %}{% if row.rec.is_late %}<span class="badge badge-soft-warning">Late</span>{% else %}<span class="badge badge-soft-success">Present</span>{% endif %}{% else %}<span class="badge badge-soft-danger">Absent</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">No team members.</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Lead{% endblock %}{% block heading %}Lead · {{ lead.name }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-body"><dl class="row mb-0">
+    <dt class="col-4">Name</dt><dd class="col-8">{{ lead.name }}</dd><dt class="col-4">Email</dt><dd class="col-8">{{ lead.email }}</dd>
+    <dt class="col-4">Phone</dt><dd class="col-8">{{ lead.phone|default:"-" }}</dd><dt class="col-4">Company</dt><dd class="col-8">{{ lead.company|default:"-" }}</dd>
+    <dt class="col-4">Interest</dt><dd class="col-8">{{ lead.get_interest_display }}</dd><dt class="col-4">Message</dt><dd class="col-8">{{ lead.message|default:"-"|linebreaksbr }}</dd>
+    <dt class="col-4">Received</dt><dd class="col-8">{{ lead.created_at|date:"j M Y H:i" }} via {{ lead.source }}</dd></dl></div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-header">Update</div><div class="card-body">
+    <form method="post">{% csrf_token %}{% include "partials/form_fields.html" %}<button class="btn btn-primary">Save</button> <a class="btn btn-link" href="{% url 'leads:list' %}">Back</a></form></div></div></div>
+</div>
+{% endblock %}

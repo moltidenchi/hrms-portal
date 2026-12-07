@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Payroll{% endblock %}{% block heading %}Payroll{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-4"><div class="card"><div class="card-header">Generate monthly payslips</div><div class="card-body">
+    <form method="post" class="row g-2">{% csrf_token %}
+      <div class="col-6"><label class="form-label small" for="id_year">Year</label>{{ form.year }}</div>
+      <div class="col-6"><label class="form-label small" for="id_month">Month</label>{{ form.month }}</div>
+      <div class="col-12"><button class="btn btn-primary w-100"><i class="bi bi-lightning"></i> Run payroll</button></div></form>
+    <p class="small text-muted mt-2 mb-0">Prorates earnings for approved unpaid leave (loss of pay), applies PF, professional tax and TDS. Re-running refreshes the month.</p>
+    {% if missing %}<div class="alert alert-warning small mt-3 mb-0">No salary structure: {% for e in missing %}<a href="{% url 'payroll:salary_edit' e.pk %}">{{ e.full_name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+  </div></div></div>
+  <div class="col-lg-8"><div class="row g-3">
+    <div class="col-md-4"><div class="card stat-card"><div class="card-body"><div class="stat-label">Payslips</div><div class="stat-value">{{ totals.n }}</div></div></div></div>
+    <div class="col-md-4"><div class="card stat-card"><div class="card-body"><div class="stat-label">Gross</div><div class="stat-value">₹{{ totals.gross|default:0|floatformat:0|intcomma }}</div></div></div></div>
+    <div class="col-md-4"><div class="card stat-card"><div class="card-body"><div class="stat-label">Net</div><div class="stat-value">₹{{ totals.net|default:0|floatformat:0|intcomma }}</div></div></div></div>
+  </div></div>
+</div>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Employee</th><th>Department</th><th>Period</th><th>LOP</th><th class="text-end">Gross</th><th class="text-end">Deductions</th><th class="text-end">Net</th><th></th></tr></thead><tbody>
+{% for p in payslips %}<tr><td>{{ p.employee.full_name }}</td><td>{{ p.employee.department }}</td><td>{{ p.period_label }}</td><td>{{ p.lop_days }}</td>
+<td class="text-end">₹{{ p.gross|floatformat:2|intcomma }}</td><td class="text-end">₹{{ p.total_deductions|floatformat:2|intcomma }}</td><td class="text-end fw-semibold">₹{{ p.net_pay|floatformat:2|intcomma }}</td>
+<td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'payroll:detail' p.pk %}">View</a></td></tr>
+{% empty %}<tr><td colspan="8" class="text-muted">No payslips for this period yet.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

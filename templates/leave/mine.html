@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}My leave{% endblock %}{% block heading %}My leave{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  {% for b in balances %}
+  <div class="col-md-3"><div class="card stat-card"><div class="card-body">
+    <div class="stat-label">{{ b.type.name }}</div>
+    {% if b.available is None %}<div class="stat-value">{{ b.used }}</div><div class="small text-muted">unpaid days taken</div>
+    {% else %}<div class="stat-value">{{ b.available }}<span class="fs-6 text-muted"> / {{ b.allocated }}</span></div>
+    <div class="small text-muted">{{ b.used }} used · {{ b.pending }} pending</div>{% endif %}
+  </div></div></div>
+  {% endfor %}
+</div>
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card"><div class="card-header">Apply for leave</div><div class="card-body">
+    <form method="post" novalidate>{% csrf_token %}{% include "partials/form_fields.html" %}<button class="btn btn-primary w-100">Submit request</button></form>
+    <p class="small text-muted mt-2 mb-0">Days are counted Monday-Friday. Requests go to your manager (or HR) for approval.</p>
+  </div></div></div>
+  <div class="col-lg-8"><div class="card"><div class="card-header">My requests</div><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Type</th><th>Dates</th><th>Days</th><th>Status</th><th>Decided by</th><th></th></tr></thead><tbody>
+    {% for r in requests %}<tr><td>{{ r.leave_type.name }}</td><td>{{ r.start_date|date:"j M" }} - {{ r.end_date|date:"j M Y" }}</td><td>{{ r.days }}</td>
+      <td>{% include "partials/status_badge.html" with s=r.status label=r.get_status_display %}</td>
+      <td class="small">{{ r.decided_by.full_name|default:"" }}{% if r.decision_note %}<div class="text-muted">{{ r.decision_note }}</div>{% endif %}</td>
+      <td>{% if r.status == "PENDING" %}<form method="post" action="{% url 'leave:cancel' r.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Cancel</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="text-muted">No leave requests yet.</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+</div>
+{% endblock %}

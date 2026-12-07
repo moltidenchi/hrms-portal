@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Leave calendar{% endblock %}{% block heading %}Approved leave · {{ today|date:"j M" }} - {{ horizon|date:"j M Y" }}{% endblock %}
+{% block content %}
+<div class="card"><table class="table mb-0"><thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th></tr></thead><tbody>
+{% for r in requests %}<tr><td>{{ r.employee.full_name }}</td><td>{{ r.leave_type.name }}</td><td>{{ r.start_date|date:"D j M" }}</td><td>{{ r.end_date|date:"D j M" }}</td><td>{{ r.days }}</td></tr>
+{% empty %}<tr><td colspan="5" class="text-muted">No approved leave in this window.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

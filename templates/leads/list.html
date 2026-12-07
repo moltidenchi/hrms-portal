@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Leads{% endblock %}{% block heading %}Leads{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <ul class="nav nav-pills"><li class="nav-item"><a class="nav-link {% if not status %}active{% endif %}" href="?">All</a></li>
+  {% for value, label in statuses %}<li class="nav-item"><a class="nav-link {% if status == value %}active{% endif %}" href="?status={{ value }}">{{ label }} <span class="badge text-bg-light">{% for k, n in counts.items %}{% if k == value %}{{ n }}{% endif %}{% endfor %}</span></a></li>{% endfor %}</ul>
+  <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-secondary" href="{% url 'public_contact' %}" target="_blank" rel="noopener">Public form</a><a class="btn btn-sm btn-outline-primary" href="{% url 'leads:export' %}"><i class="bi bi-filetype-csv"></i> Export CSV</a></div>
+</div>
+<div class="card"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Received</th><th>Name</th><th>Company</th><th>Email</th><th>Interest</th><th>Status</th><th>Owner</th><th></th></tr></thead><tbody>
+{% for l in leads %}<tr><td class="small">{{ l.created_at|date:"j M Y" }}</td><td>{{ l.name }}</td><td>{{ l.company }}</td><td class="small">{{ l.email }}</td><td>{{ l.get_interest_display }}</td>
+<td>{% include "partials/status_badge.html" with s=l.status label=l.get_status_display %}</td><td class="small">{{ l.assigned_to.full_name|default:"-" }}</td>
+<td><a class="btn btn-sm btn-outline-secondary" href="{% url 'leads:detail' l.pk %}">Open</a></td></tr>
+{% empty %}<tr><td colspan="8" class="text-muted">No leads.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

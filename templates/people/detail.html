@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}{{ emp.full_name }}{% endblock %}{% block heading %}Employee record{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card"><div class="card-body text-center">
+    <span class="avatar avatar-lg mb-2">{{ emp.user.first_name|first }}{{ emp.user.last_name|first }}</span>
+    <h2 class="h5 mb-0">{{ emp.full_name }}</h2><div class="text-muted">{{ emp.designation }}</div>
+    <div class="mt-2">{% include "partials/status_badge.html" with s=emp.status label=emp.get_status_display %} <span class="badge badge-soft-primary">{{ emp.get_role_display }}</span></div>
+    <div class="mt-3 d-flex gap-2 justify-content-center">
+      {% if is_hr %}<a class="btn btn-sm btn-primary" href="{% url 'people:edit' emp.pk %}">Edit record</a><a class="btn btn-sm btn-outline-primary" href="{% url 'payroll:salary_edit' emp.pk %}">Salary structure</a>{% endif %}
+      {% if me.pk == emp.pk %}<a class="btn btn-sm btn-outline-primary" href="{% url 'people:edit_my_contact' %}">Update contact</a>{% endif %}
+    </div></div></div>
+    {% if reports %}<div class="card mt-3"><div class="card-header">Direct reports ({{ reports|length }})</div><ul class="list-group list-group-flush">
+      {% for r in reports %}<li class="list-group-item"><a href="{% url 'people:detail' r.pk %}">{{ r.full_name }}</a> <span class="text-muted small">{{ r.designation }}</span></li>{% endfor %}</ul></div>{% endif %}
+  </div>
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">Employment</div><div class="card-body"><dl class="row mb-0">
+      <dt class="col-sm-4">Employee code</dt><dd class="col-sm-8">{{ emp.employee_code }}</dd>
+      <dt class="col-sm-4">Department</dt><dd class="col-sm-8">{{ emp.department }}</dd>
+      <dt class="col-sm-4">Reports to</dt><dd class="col-sm-8">{{ emp.manager.full_name|default:"-" }}</dd>
+      <dt class="col-sm-4">Employment type</dt><dd class="col-sm-8">{{ emp.get_employment_type_display }}</dd>
+      <dt class="col-sm-4">Date of joining</dt><dd class="col-sm-8">{{ emp.date_of_joining|date:"j M Y" }}</dd>
+      <dt class="col-sm-4">Work email</dt><dd class="col-sm-8">{{ emp.email }}</dd>
+    </dl></div></div>
+    <div class="card mb-3"><div class="card-header">Personal &amp; contact</div><div class="card-body"><dl class="row mb-0">
+      <dt class="col-sm-4">Phone</dt><dd class="col-sm-8">{{ emp.phone|default:"-" }}</dd>
+      <dt class="col-sm-4">Date of birth</dt><dd class="col-sm-8">{{ emp.date_of_birth|date:"j M Y"|default:"-" }}</dd>
+      <dt class="col-sm-4">Address</dt><dd class="col-sm-8">{{ emp.address|default:"-"|linebreaksbr }}</dd>
+      <dt class="col-sm-4">Emergency contact</dt><dd class="col-sm-8">{{ emp.emergency_contact_name|default:"-" }} {{ emp.emergency_contact_phone }}</dd>
+      <dt class="col-sm-4">Bank account</dt><dd class="col-sm-8">{% if emp.bank_account_last4 %}XXXX{{ emp.bank_account_last4 }}{% else %}-{% endif %}</dd>
+    </dl></div></div>
+    {% if salary %}<div class="card"><div class="card-header">Salary structure (monthly)</div><div class="card-body p-0"><table class="table mb-0">
+      <tr><td>Basic</td><td class="text-end">₹{{ salary.basic|floatformat:2|intcomma }}</td><td>PF</td><td class="text-end">{{ salary.pf_percent }}% of basic</td></tr>
+      <tr><td>HRA</td><td class="text-end">₹{{ salary.hra|floatformat:2|intcomma }}</td><td>Professional tax</td><td class="text-end">₹{{ salary.professional_tax|floatformat:2 }}</td></tr>
+      <tr><td>Special allowance</td><td class="text-end">₹{{ salary.special_allowance|floatformat:2|intcomma }}</td><td>TDS</td><td class="text-end">₹{{ salary.tds_monthly|floatformat:2|intcomma }}</td></tr>
+      <tr><td>Other allowance</td><td class="text-end">₹{{ salary.other_allowance|floatformat:2|intcomma }}</td><td>Effective from</td><td class="text-end">{{ salary.effective_from|date:"j M Y" }}</td></tr>
+      <tr class="fw-bold"><td>Gross</td><td class="text-end">₹{{ salary.gross|floatformat:2|intcomma }}</td><td></td><td></td></tr>
+    </table></div></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

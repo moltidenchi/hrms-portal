@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Directory{% endblock %}{% block heading %}Employee directory{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+    <form class="d-flex gap-2" method="get">
+      <input class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Search name, code, title" aria-label="Search">
+      <select class="form-select form-select-sm" name="department" aria-label="Department"><option value="">All departments</option>
+        {% for d in departments %}<option value="{{ d.pk }}" {% if dept == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+      <button class="btn btn-sm btn-outline-primary">Filter</button>
+    </form>
+    {% if is_hr %}<a class="btn btn-sm btn-primary" href="{% url 'people:create' %}"><i class="bi bi-person-plus"></i> Add employee</a>{% endif %}
+  </div>
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Employee</th><th>Code</th><th>Department</th><th>Designation</th><th>Email</th><th>Type</th><th></th></tr></thead>
+    <tbody>
+    {% for e in page %}
+      <tr><td><span class="avatar me-2">{{ e.user.first_name|first }}{{ e.user.last_name|first }}</span>{{ e.full_name }}</td>
+        <td class="text-muted">{{ e.employee_code }}</td><td>{{ e.department }}</td><td>{{ e.designation }}</td>
+        <td class="small">{{ e.email }}</td><td><span class="badge badge-soft-secondary">{{ e.get_employment_type_display }}</span></td>
+        <td class="text-end">{% if e.pk in viewable %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'people:detail' e.pk %}">View record</a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7" class="text-muted">No employees found.</td></tr>{% endfor %}
+    </tbody></table></div>
+  {% if page.has_other_pages %}<div class="card-footer d-flex justify-content-between small">
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    <span>{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&q={{ q|urlencode }}&department={{ dept }}">&larr; Prev</a>{% endif %}
+    {% if page.has_next %}<a class="ms-2" href="?page={{ page.next_page_number }}&q={{ q|urlencode }}&department={{ dept }}">Next &rarr;</a>{% endif %}</span></div>{% endif %}
+</div>
+{% endblock %}

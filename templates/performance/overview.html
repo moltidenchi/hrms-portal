@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Performance{% endblock %}{% block heading %}Performance reviews{% endblock %}
+{% block content %}
+{% if is_hr %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="card h-100"><div class="card-header">Review cycles</div><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Cycle</th><th>Period</th><th>Status</th><th>Progress</th><th>Avg manager rating</th><th></th></tr></thead><tbody>
+    {% for c in cycles %}<tr><td>{{ c.name }}</td><td class="small">{{ c.start_date|date:"j M Y" }} - {{ c.end_date|date:"j M Y" }}</td>
+      <td>{% include "partials/status_badge.html" with s=c.status label=c.get_status_display %}</td>
+      <td style="min-width: 140px;"><div class="progress" role="progressbar" aria-label="Completed reviews" aria-valuenow="{{ c.done }}" aria-valuemin="0" aria-valuemax="{{ c.total }}"><div class="progress-bar" style="width: {% widthratio c.done c.total 100 %}%"></div></div><span class="small text-muted">{{ c.done }} / {{ c.total }} completed</span></td>
+      <td>{{ c.avg|floatformat:2|default:"-" }}</td>
+      <td>{% if c.status == "OPEN" %}<form method="post" action="{% url 'performance:close_cycle' c.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">Close</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="6" class="text-muted">No cycles yet.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Open a new cycle</div><div class="card-body">
+    <form method="post" action="{% url 'performance:create_cycle' %}">{% csrf_token %}{% include "partials/form_fields.html" with form=cycle_form %}<button class="btn btn-primary w-100">Open cycle</button></form>
+    <p class="small text-muted mt-2 mb-0">Creates a review for every active employee, assigned to their manager.</p></div></div></div>
+</div>
+{% endif %}
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-header">My reviews</div><table class="table align-middle mb-0"><thead><tr><th>Cycle</th><th>Reviewer</th><th>Stage</th><th>Rating</th><th></th></tr></thead><tbody>
+    {% for r in my_reviews %}<tr><td>{{ r.cycle.name }}</td><td>{{ r.reviewer.full_name|default:"HR" }}</td><td>{% include "partials/status_badge.html" with s=r.stage label=r.get_stage_display %}</td><td>{{ r.manager_rating|default:"-" }}</td><td><a class="btn btn-sm btn-outline-primary" href="{% url 'performance:detail' r.pk %}">{% if r.stage == "SELF" %}Start self review{% else %}View{% endif %}</a></td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">No reviews.</td></tr>{% endfor %}</tbody></table></div></div>
+  {% if to_review %}<div class="col-lg-6"><div class="card"><div class="card-header">Reviews I give</div><table class="table align-middle mb-0"><thead><tr><th>Employee</th><th>Cycle</th><th>Stage</th><th>Self</th><th></th></tr></thead><tbody>
+    {% for r in to_review %}<tr><td>{{ r.employee.full_name }}</td><td>{{ r.cycle.name }}</td><td>{% include "partials/status_badge.html" with s=r.stage label=r.get_stage_display %}</td><td>{{ r.self_rating|default:"-" }}</td><td><a class="btn btn-sm btn-outline-primary" href="{% url 'performance:detail' r.pk %}">{% if r.stage == "MANAGER" %}Review{% else %}View{% endif %}</a></td></tr>
+    {% endfor %}</tbody></table></div></div>{% endif %}
+</div>
+{% endblock %}

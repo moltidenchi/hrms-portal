@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Review{% endblock %}{% block heading %}{{ review.cycle.name }} · {{ review.employee.full_name }}{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-header d-flex justify-content-between">Review summary {% include "partials/status_badge.html" with s=review.stage label=review.get_stage_display %}</div><div class="card-body">
+    <dl class="row mb-0"><dt class="col-4">Employee</dt><dd class="col-8">{{ review.employee.full_name }} · {{ review.employee.designation }}</dd>
+    <dt class="col-4">Reviewer</dt><dd class="col-8">{{ review.reviewer.full_name|default:"HR" }}</dd>
+    <dt class="col-4">Goals</dt><dd class="col-8">{{ review.goals|default:"-"|linebreaksbr }}</dd>
+    <dt class="col-4">Self rating</dt><dd class="col-8">{% if review.self_rating %}{{ review.get_self_rating_display }}{% else %}-{% endif %}</dd>
+    <dt class="col-4">Self comments</dt><dd class="col-8">{{ review.self_comments|default:"-"|linebreaksbr }}</dd>
+    <dt class="col-4">Manager rating</dt><dd class="col-8">{% if review.manager_rating %}{{ review.get_manager_rating_display }}{% else %}-{% endif %}</dd>
+    <dt class="col-4">Manager comments</dt><dd class="col-8">{{ review.manager_comments|default:"-"|linebreaksbr }}</dd></dl>
+  </div></div></div>
+  {% if form %}<div class="col-lg-6"><div class="card"><div class="card-header">{% if review.stage == "SELF" %}Submit self review{% else %}Submit manager review{% endif %}</div><div class="card-body">
+    <form method="post" novalidate>{% csrf_token %}{% include "partials/form_fields.html" %}<button class="btn btn-primary">Submit</button></form></div></div></div>{% endif %}
+</div>
+{% endblock %}

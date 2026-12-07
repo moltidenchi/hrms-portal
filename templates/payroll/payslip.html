@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Payslip {{ p.period_label }}{% endblock %}{% block heading %}Payslip · {{ p.period_label }}{% endblock %}
+{% block content %}
+<div class="d-flex gap-2 mb-3 no-print">
+  <a class="btn btn-primary" href="{% url 'payroll:pdf' p.pk %}"><i class="bi bi-download"></i> Download PDF</a>
+  <button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+</div>
+<div class="card" style="max-width: 900px;"><div class="card-body p-4">
+  <div class="d-flex justify-content-between border-bottom pb-3 mb-3">
+    <div><h2 class="h4 mb-0">{{ company_name }}</h2><div class="text-muted">Payslip for {{ p.period_label }}</div></div>
+    <div class="text-end"><div class="text-muted small">Net pay</div><div class="fs-3 fw-bold text-success">₹{{ p.net_pay|floatformat:2|intcomma }}</div></div>
+  </div>
+  <div class="row small mb-3">
+    <div class="col-6"><dl class="row mb-0"><dt class="col-5">Employee</dt><dd class="col-7">{{ p.employee.full_name }}</dd><dt class="col-5">Code</dt><dd class="col-7">{{ p.employee.employee_code }}</dd><dt class="col-5">Department</dt><dd class="col-7">{{ p.employee.department }}</dd></dl></div>
+    <div class="col-6"><dl class="row mb-0"><dt class="col-5">Designation</dt><dd class="col-7">{{ p.employee.designation }}</dd><dt class="col-5">Working / paid days</dt><dd class="col-7">{{ p.working_days }} / {{ p.paid_days }}</dd><dt class="col-5">Loss of pay days</dt><dd class="col-7">{{ p.lop_days }}</dd></dl></div>
+  </div>
+  <div class="row g-3">
+    <div class="col-md-6"><table class="table table-sm border"><thead><tr><th>Earnings</th><th class="text-end">Amount</th></tr></thead><tbody>
+      <tr><td>Basic</td><td class="text-end">₹{{ p.basic|floatformat:2|intcomma }}</td></tr><tr><td>HRA</td><td class="text-end">₹{{ p.hra|floatformat:2|intcomma }}</td></tr>
+      <tr><td>Special allowance</td><td class="text-end">₹{{ p.special_allowance|floatformat:2|intcomma }}</td></tr><tr><td>Other allowance</td><td class="text-end">₹{{ p.other_allowance|floatformat:2|intcomma }}</td></tr>
+      <tr class="fw-bold"><td>Gross earnings</td><td class="text-end">₹{{ p.gross|floatformat:2|intcomma }}</td></tr></tbody></table></div>
+    <div class="col-md-6"><table class="table table-sm border"><thead><tr><th>Deductions</th><th class="text-end">Amount</th></tr></thead><tbody>
+      <tr><td>Provident Fund</td><td class="text-end">₹{{ p.pf|floatformat:2|intcomma }}</td></tr><tr><td>Professional tax</td><td class="text-end">₹{{ p.professional_tax|floatformat:2|intcomma }}</td></tr>
+      <tr><td>TDS</td><td class="text-end">₹{{ p.tds|floatformat:2|intcomma }}</td></tr><tr><td>&nbsp;</td><td></td></tr>
+      <tr class="fw-bold"><td>Total deductions</td><td class="text-end">₹{{ p.total_deductions|floatformat:2|intcomma }}</td></tr></tbody></table></div>
+  </div>
+  <p class="small text-muted mb-0">System-generated payslip · generated {{ p.generated_at|date:"j M Y H:i" }}</p>
+</div></div>
+{% endblock %}
